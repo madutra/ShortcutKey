@@ -104,10 +104,23 @@ final class MouseDPI: ObservableObject {
         let candidates = devices.filter { (IOHIDDeviceGetProperty($0, kIOHIDMaxOutputReportSizeKey as CFString) as? Int ?? 0) >= 20 }
 
         mouse = nil
+        // Esquece só as conexões de mouses que foram desconectados.
+        let present = Set(candidates.map { ObjectIdentifier($0) })
+        connections = connections.filter { present.contains($0.key) }
+
         var unsupportedName: String?
         var busyName: String?
         for device in candidates {
-            guard let found = HIDPPMouse(device: device) else {
+            // Reaproveita a conexão já aberta com este mouse. Criar uma nova a cada tentativa deixava
+            // avisos do mouse chegando numa conexão antiga já apagada, e o app fechava.
+            let found: HIDPPMouse
+            if let existing = connections[ObjectIdentifier(device)] {
+                found = existing
+                if found.dpiFeature == nil { found.lookUpFeatures() } // ainda iniciando: pergunta de novo
+            } else if let opened = HIDPPMouse(device: device) {
+                found = opened
+                connections[ObjectIdentifier(device)] = opened
+            } else {
                 if HIDPPMouse.lastOpenError == kIOReturnExclusiveAccess {
                     busyName = IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String ?? "mouse"
                 }
@@ -141,6 +154,8 @@ final class MouseDPI: ObservableObject {
     /// chegam). Tenta de novo sozinho, cada vez esperando um pouco mais, até achar.
     private var retries = 0
     private var retryWork: DispatchWorkItem?
+    /// Uma conexão por mouse, mantida enquanto ele estiver ligado (só na thread do HID).
+    private var connections: [ObjectIdentifier: HIDPPMouse] = [:]
 
     private func scheduleRetry() {
         retryWork?.cancel()
@@ -238,6 +253,11 @@ private final class HIDPPMouse {
         IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), CFRunLoopMode.defaultMode.rawValue)
         IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), Self.waitMode.rawValue)
 
+        lookUpFeatures()
+    }
+
+    /// Descobre onde ficam as funções de DPI e de perfis (o mouse pode não responder logo que liga).
+    func lookUpFeatures() {
         dpiFeature = featureIndex(0x2201)     // Adjustable DPI
         onboardFeature = featureIndex(0x8100) // Onboard Profiles
     }
