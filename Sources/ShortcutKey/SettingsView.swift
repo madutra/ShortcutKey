@@ -8,7 +8,6 @@ struct SettingsView: View {
             WindowsTab().tabItem { Label("Janelas", systemImage: "macwindow") }
             SwitcherTab().tabItem { Label("Alternador", systemImage: "rectangle.on.rectangle") }
             TrackpadTab().tabItem { Label("Trackpad", systemImage: "hand.draw") }
-            MouseTab().tabItem { Label("Mouse", systemImage: "computermouse") }
             KeyboardTab().tabItem { Label("Teclado", systemImage: "keyboard") }
             ScreenshotTab().tabItem { Label("Print", systemImage: "camera.viewfinder") }
             NotchTab().tabItem { Label("Notch", systemImage: "rectangle.topthird.inset.filled") }

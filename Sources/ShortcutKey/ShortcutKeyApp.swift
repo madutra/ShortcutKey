@@ -104,7 +104,6 @@ final class AppController: ObservableObject {
         ) { _ in AppSwipeController.shared.debugSnapshot() }
 
         AppSnapshots.shared.start()
-        MouseDPI.shared.start()
         KeyRemapper.shared.start()
         NotchController.shared.start()
 
@@ -117,7 +116,6 @@ final class AppController: ObservableObject {
         ) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 self?.restartTrackpad()
-                MouseDPI.shared.refresh() // alguns mouses voltam ao DPI do perfil depois de dormir
                 KeyRemapper.shared.scheduleReapply()
             }
         }
@@ -180,7 +178,6 @@ struct MenuContent: View {
         .keyboardShortcut(",")
 
         Button("Reconectar trackpad") { controller.restartTrackpad() }
-        Button("Reconectar mouse") { MouseDPI.shared.reconnect() }
         Button("Permissões e boas-vindas…") { Onboarding.show() }
 
         Divider()

@@ -9,7 +9,6 @@ final class EventTapController {
     private var runLoopSource: CFRunLoopSource?
     private var swallowNextMouseUp = false
     /// Botões extras do mouse cujo "apertar" foi trocado por uma ação (o "soltar" também é engolido).
-    private var swallowedButtons = Set<Int64>()
     /// Modificadores que abriram o alternador pelo teclado (soltar = escolher).
     private var switcherModifiers: NSEvent.ModifierFlags?
 
@@ -22,7 +21,7 @@ final class EventTapController {
     func start() -> Bool {
         if tap != nil { return true }
 
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .otherMouseDown, .otherMouseUp, .keyDown, .flagsChanged]
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .keyDown, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) } | SystemLevels.eventMask
 
         let callback: CGEventTapCallBack = { _, type, event, _ in
@@ -68,17 +67,6 @@ final class EventTapController {
             if handleScreenshotKey(event, settings) { return nil }
             if handleSwitcherKey(event, settings) { return nil }
             return handleKeyDown(event, settings) ? nil : pass
-        case .otherMouseDown:
-            // Botões extras do mouse (roda, laterais…) com ação configurada na aba Mouse.
-            let button = event.getIntegerValueField(.mouseEventButtonNumber)
-            guard button != 2 else { return pass } // clique da roda: sempre o padrão do macOS
-            let binding = settings.mouse.binding(forButton: Int(button))
-            guard binding.action != .none else { return pass }
-            swallowedButtons.insert(button)
-            ActionPerformer.perform(binding)
-            return nil
-        case .otherMouseUp:
-            return swallowedButtons.remove(event.getIntegerValueField(.mouseEventButtonNumber)) != nil ? nil : pass
         case .flagsChanged:
             handleSwitcherFlags(event)
             return pass
